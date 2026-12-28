@@ -31,16 +31,16 @@ public sealed class SqlHost : IAsyncLifetime
         else if (mode == "localdb" && OperatingSystem.IsWindows()) connection = Local;
         else throw new InvalidOperationException("Set WY_SQL to container or localdb (Windows only).");
 
-        var sql = new SqlConnectionStringBuilder(connection) { InitialCatalog=database };
+        var sql = new SqlConnectionStringBuilder(connection) { InitialCatalog = database };
         server = new WebApplicationFactory<Timeline>().WithWebHostBuilder(builder =>
-            builder.UseEnvironment("Development").UseSetting("ConnectionStrings:Journal",sql.ConnectionString));
+            builder.UseEnvironment("Development").UseSetting("ConnectionStrings:Journal", sql.ConnectionString));
         Assert.Equal(sql.ConnectionString, server.Services.GetRequiredService<IConfiguration>().GetConnectionString("Journal"));
     }
 
     public async Task<HttpClient> Session()
     {
         var client = server!.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Journal","1");
+        client.DefaultRequestHeaders.Add("X-Journal", "1");
         var response = await client.PostAsync("/api/session", null);
         response.EnsureSuccessStatusCode();
         var cases = await response.Content.ReadFromJsonAsync<JsonElement[]>();
@@ -56,9 +56,9 @@ public sealed class SqlHost : IAsyncLifetime
         else if (OperatingSystem.IsWindows())
         {
             // Only the fresh GUID database allocated by this fixture.
-            await using var master = new SqlConnection(Local+";Database=master");
+            await using var master = new SqlConnection(Local + ";Database=master");
             await master.OpenAsync();
-            await using var drop = new SqlCommand($"DROP DATABASE IF EXISTS [{database}]",master);
+            await using var drop = new SqlCommand($"DROP DATABASE IF EXISTS [{database}]", master);
             await drop.ExecuteNonQueryAsync();
         }
     }
@@ -66,10 +66,10 @@ public sealed class SqlHost : IAsyncLifetime
 
 public class ApiTests(SqlHost host) : IClassFixture<SqlHost>
 {
-    static async Task<JsonElement> Send(HttpClient client, object body, HttpStatusCode expected=HttpStatusCode.OK)
+    static async Task<JsonElement> Send(HttpClient client, object body, HttpStatusCode expected = HttpStatusCode.OK)
     {
-        using var response = await client.PostAsJsonAsync("/api/case",body);
-        Assert.Equal(expected,response.StatusCode);
+        using var response = await client.PostAsJsonAsync("/api/case", body);
+        Assert.Equal(expected, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         var text = await response.Content.ReadAsStringAsync();
         return text.Length == 0 ? default : JsonSerializer.Deserialize<JsonElement>(text);
@@ -81,12 +81,12 @@ public class ApiTests(SqlHost host) : IClassFixture<SqlHost>
         using var a = await host.Session();
         using var b = await host.Session();
         var id = Guid.NewGuid();
-        await Send(a,new { op="demo",id });
-        foreach(var op in new[]{"read","stop","delete"})
-            await Send(b,new {op,id,version=1},HttpStatusCode.NotFound);
-        await Send(b,new { op="erase",id });
-        await Send(b,new { op="read",id },HttpStatusCode.Unauthorized);
-        Assert.Equal(1,(await Send(a,new {op="read",id})).GetProperty("version").GetInt32());
+        await Send(a, new { op = "demo", id });
+        foreach (var op in new[] { "read", "stop", "delete" })
+            await Send(b, new { op, id, version = 1 }, HttpStatusCode.NotFound);
+        await Send(b, new { op = "erase", id });
+        await Send(b, new { op = "read", id }, HttpStatusCode.Unauthorized);
+        Assert.Equal(1, (await Send(a, new { op = "read", id })).GetProperty("version").GetInt32());
     }
 
     [Fact]
@@ -94,17 +94,17 @@ public class ApiTests(SqlHost host) : IClassFixture<SqlHost>
     {
         using var c = await host.Session();
         var id = Guid.NewGuid();
-        await Send(c,new {op="demo",id});
-        await Send(c,new {op="demo",id});
-        var undo = new {op="undo",id,version=1,ids=new[]{2}};
-        await Send(c,undo);
-        await Send(c,undo,HttpStatusCode.Conflict);
-        await Send(c,new {op="check",id,version=2});
-        var done = await Send(c,new {op="check",id,version=3});
-        Assert.Equal(2,done.GetProperty("plan").GetProperty("winner").GetInt32());
-        Assert.Equal(4,done.GetProperty("checks").GetArrayLength());
-        await Send(c,new {op="delete",id,version=4});
-        await Send(c,new {op="read",id},HttpStatusCode.NotFound);
+        await Send(c, new { op = "demo", id });
+        await Send(c, new { op = "demo", id });
+        var undo = new { op = "undo", id, version = 1, ids = new[] { 2 } };
+        await Send(c, undo);
+        await Send(c, undo, HttpStatusCode.Conflict);
+        await Send(c, new { op = "check", id, version = 2 });
+        var done = await Send(c, new { op = "check", id, version = 3 });
+        Assert.Equal(2, done.GetProperty("plan").GetProperty("winner").GetInt32());
+        Assert.Equal(4, done.GetProperty("checks").GetArrayLength());
+        await Send(c, new { op = "delete", id, version = 4 });
+        await Send(c, new { op = "read", id }, HttpStatusCode.NotFound);
     }
 
     [Theory]
@@ -117,24 +117,24 @@ public class ApiTests(SqlHost host) : IClassFixture<SqlHost>
     [InlineData("breaker tripping")]
     public async Task HazardIsTerminal(string name)
     {
-        using var c=await host.Session();
-        var id=Guid.NewGuid();
-        var t=await Send(c,new {op="create",name,id,kind="Other"});
-        Assert.Equal("blocked",t.GetProperty("screen").GetString());
+        using var c = await host.Session();
+        var id = Guid.NewGuid();
+        var t = await Send(c, new { op = "create", name, id, kind = "Other" });
+        Assert.Equal("blocked", t.GetProperty("screen").GetString());
         Assert.Empty(t.GetProperty("plan").GetProperty("next").EnumerateArray());
-        await Send(c,new {op="safe",id,version=1},HttpStatusCode.Conflict);
+        await Send(c, new { op = "safe", id, version = 1 }, HttpStatusCode.Conflict);
     }
 
     [Fact]
     public async Task PendingAndStoppedCasesRejectActions()
     {
-        using var c=await host.Session();
-        var id=Guid.NewGuid();
-        await Send(c,new {op="create",name="Printer",kind="Printer",id});
-        await Send(c,new {op="check",version=1,id},HttpStatusCode.Conflict);
-        await Send(c,new {op="stop",version=1,id});
-        await Send(c,new {op="undo",ids=new[]{1},version=2,id},HttpStatusCode.Conflict);
+        using var c = await host.Session();
+        var id = Guid.NewGuid();
+        await Send(c, new { op = "create", name = "Printer", kind = "Printer", id });
+        await Send(c, new { op = "check", version = 1, id }, HttpStatusCode.Conflict);
+        await Send(c, new { op = "stop", version = 1, id });
+        await Send(c, new { op = "undo", ids = new[] { 1 }, version = 2, id }, HttpStatusCode.Conflict);
         c.DefaultRequestHeaders.Remove("X-Journal");
-        await Send(c,new {op="read",id},HttpStatusCode.Forbidden);
+        await Send(c, new { op = "read", id }, HttpStatusCode.Forbidden);
     }
 }
