@@ -129,6 +129,7 @@ export class App {
       const home = op === 'home';
       const res = await fetch(home ? '/api/session' : '/api/case', {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-Journal': '1' },
         body: home
           ? undefined
@@ -139,6 +140,10 @@ export class App {
               ...extra,
             }),
       });
+      if (res.status === 504 && !navigator.onLine) {
+        this.disconnected();
+        return;
+      }
       if (!res.ok)
         throw Error(
           res.status === 409

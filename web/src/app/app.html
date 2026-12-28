@@ -174,8 +174,7 @@
                 <small>Possible causes</small>
                 @for (r of t.plan.ranking; track $index) {
                   <div class="row">
-                    <b>{{ r.name }}</b
-                    ><strong>{{ r.probability | percent: '1.1-1' }}</strong>
+                    <b>{{ r.name }}</b><strong>{{ r.probability | percent: '1.1-1' }}</strong>
                   </div>
                   <div class="bar"><span [style.width.%]="100 * r.probability"></span></div>
                 }
@@ -186,8 +185,9 @@
               <h2>Timeline</h2>
               @for (e of timeline(t); track $index) {
                 <div class="event">
-                  <b>{{ e.label }}</b
-                  ><time>{{ e.at ? (e.at | date: 'MMM d, HH:mm:ss') : 'Time unknown' }}</time>
+                  <b>{{ e.label }}</b><time>{{
+                    e.at ? (e.at | date: 'MMM d, HH:mm:ss') : 'Time unknown'
+                  }}</time>
                   @if (e.id && !t.demo && !t.closed) {
                     <button class="link" (click)="panel.set('time' + e.id)">Edit time</button>
                     @if (panel() === 'time' + e.id) {

@@ -288,3 +288,6 @@ button,
     padding: 14px 0;
   }
 }
+.hero button + button {
+  margin-inline-start: 10px;
+}
