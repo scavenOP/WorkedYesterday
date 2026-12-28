@@ -47,6 +47,7 @@ public static class Planner
         double noise = intermittent ? .25 : .1;
         var mature = new List<Check>();
         DateTimeOffset? last = null;
+        bool lastAcceptedWorks = false;
         var actions = suspects.Where(c => c.Undone.HasValue).ToArray();
         var ready = actions.Select(c => c.Undone!.Value.AddMinutes(c.Delay)).DefaultIfEmpty(bad.At).Max();
         foreach (var check in checks.Where(x => x.At >= bad.At))
@@ -54,6 +55,7 @@ public static class Planner
             bool changed = actions.Any(c => c.Undone > last && c.Undone <= check.At);
             if (!changed && last.HasValue && check.At < last.Value.AddMinutes(5)) continue;
             last = check.At;
+            lastAcceptedWorks = check.Works;
             bool settled = !actions.Any(c => c.Undone <= check.At && c.Undone!.Value.AddMinutes(c.Delay) > check.At);
             if (settled) mature.Add(check);
             foreach (var s in states)
@@ -83,7 +85,7 @@ public static class Planner
                 return new("Service recovered, but there is not enough evidence to isolate one cause.", ranks, []);
             if (last >= latest && last.Value.AddMinutes(5) > ready) ready = last.Value.AddMinutes(5);
             if (now < ready) return new("Wait for an independent check.", ranks, [], WaitUntil: ready);
-            if (last < latest || checks.Last().Works)
+            if (last < latest || lastAcceptedWorks)
                 return new("Repeat the same check without changing anything else.", ranks, []);
         }
         var options = ranks.Select(r => suspects.FirstOrDefault(c => c.Id == r.Id))
