@@ -4,9 +4,13 @@
 
 ## Scope and review status
 
-The starting point was d357bdc on local main. Two independent read-only subagents reviewed security and test validity. The primary session checked their findings against the source, wrote regression tests, fixed the issues below and ran a separate accessibility pass. No work was published.
+The starting point was [d357bdc](https://github.com/scavenOP/WorkedYesterday/commit/d357bdc266792ce9f55ab9f3e10d81e2518165da). Two independent read-only subagents reviewed security and test validity. The primary session checked their findings against the source, wrote regression tests, fixed the issues below and ran a separate accessibility pass.
 
-No remote or PR was available. PR review is not done. Automatic approval review rejected the local Codex review command against 44d3845 because sending private source to the signed-in Codex service lacked specific approval. That command did not run. In-session inspection and automated tests are recorded separately. The Windows sandbox also failed to start. Approved shell retries were used for local checks. The owner's pre-existing evidence index edit was excluded from the commits.
+During the initial local pass there was no remote. Automatic approval review rejected the local Codex review command against 44d3845 because sending private source to the signed-in Codex service lacked specific approval. That command did not run. The Windows sandbox also failed to start. Approved shell retries were used for local checks. The owner's pre-existing evidence index edit was excluded from the commits.
+
+After the owner authorized publication, [PR #1](https://github.com/scavenOP/WorkedYesterday/pull/1) opened with six commits through [d26953b](https://github.com/scavenOP/WorkedYesterday/commit/d26953b827153ff2015797d333a7ab45924d4b63). The [first request](https://github.com/scavenOP/WorkedYesterday/pull/1#issuecomment-8156028155) received no response before setup. After the owner connected GitHub, the connector acknowledged the [second request](https://github.com/scavenOP/WorkedYesterday/pull/1#issuecomment-8156266131) and posted a [review summary](https://github.com/scavenOP/WorkedYesterday/pull/1#issuecomment-8156273307).
+
+**GitHub result** — Codex completed its code review of d26953b on 28 December 2026 with no findings. The connector reported no unresolved items. This was a code review. The security and accessibility work below was performed separately.
 
 ## Findings and fixes
 
@@ -47,7 +51,7 @@ An intermediate confirmation-only revision increased false verdicts on two-cause
 - Release xUnit with WY_SQL set to container passed 31/31. The TRX recorded 13 planner, 7 timeline and 11 API tests. SQL Server ran through Testcontainers. The local debug solution also built with zero warnings and errors.
 - The production Angular build and 12 Playwright tests passed in Chrome. The [accessibility suite](../../tests/browser/accessibility.spec.js) scanned home, demo, report, new case, safety and blocked views at 360 and 1280 CSS pixels using axe WCAG A/AA tags through 2.2. No violations were reported in those scans. Keyboard testing included Tab, Enter and Escape. This is partial coverage. A screen-reader walkthrough, full WCAG audit and other browsers are unverified.
 - Follow the [Stage 4 setup](STAGE_4.md) with a fresh npm ci inside tests/browser. Browser clients must bootstrap via POST /api/session with X-Journal set to 1 and return the X-WY-CSRF response header on /api/case requests. The browser app handles this automatically.
-- Before shipping, verify origin handling behind the deployment proxy, session expiry and scheduled data cleanup. Keyword screening remains limited. Revisit cumulative-action evidence and ranking accuracy using independent observations. No public PR links or Stage 5 screenshots yet.
+- Before shipping, verify origin handling behind the deployment proxy, session expiry and scheduled data cleanup. Keyword screening remains limited. Revisit cumulative-action evidence and ranking accuracy using independent observations. Stage 5 screenshots remain pending.
 
 ~~~powershell
 dotnet run --project tests/Benchmark -c Release -- .artifacts/review5
@@ -69,3 +73,4 @@ The owner reported “GRP 6.3 high”, interpreted as GPT-6.3 High based on prio
 | 2026-12-28 | 5 Review | C# and Node | GPT-6.3 | High | Check T1 and generalization | Replay and independent seed | c027fe2 | 7,200 final traces verified | Fewer errors and reduced coverage | Held |
 | 2026-12-28 | 5 Review | Security subagent and Testcontainers | GPT-6.3 | High | Protect people and private cases | S1, S3–S5 | 8151a51, 89ce684 | Custom-label test failed before fix. Final 31/31 passed. | Server protections verified locally | Held |
 | 2026-12-28 | 5 Review | Playwright and axe | GPT-6.3 | High | Check S2, A1–A2 | Cross-tab erasure and accessibility | 55a28f2 | Initial mobile 4/5, final 12/12 | Focus bug fixed. Screen reader not done. | Held |
+| 2026-12-28 | 5 Review | GitHub Codex connector | Not reported by connector | Not reported | Independently check the published diff | Review [PR #1](https://github.com/scavenOP/WorkedYesterday/pull/1) | [d26953b](https://github.com/scavenOP/WorkedYesterday/commit/d26953b827153ff2015797d333a7ab45924d4b63) | Checked the [completed review summary](https://github.com/scavenOP/WorkedYesterday/pull/1#issuecomment-8156273307) and commit SHA after reconnecting | No findings or unresolved items | No local effort change reported |
