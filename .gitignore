@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+*.mdf
+*.ldf
+.env*
+**/appsettings.Local.json
+*.log
+.artifacts/
+node_modules/
+dist/
+.angular/
