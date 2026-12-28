@@ -39,6 +39,7 @@ interface Incident extends Row {
   templateUrl: './app.html',
 })
 export class App {
+  private csrf = '';
   current = signal<Incident | null>(null);
   rows = signal<Row[]>([]);
   busy = signal(false);
@@ -140,7 +141,7 @@ export class App {
       const res = await fetch(home ? '/api/session' : '/api/case', {
         method: 'POST',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'X-Journal': '1' },
+        headers: { 'Content-Type': 'application/json', 'X-Journal': '1', 'X-WY-CSRF': this.csrf },
         body: home
           ? undefined
           : JSON.stringify({
@@ -161,6 +162,7 @@ export class App {
             : 'Could not open this case. Return to the case list and retry.',
         );
       if (home) {
+        this.csrf = res.headers.get('X-WY-CSRF') ?? '';
         this.rows.set(await res.json());
         this.current.set(null);
       } else if (op === 'delete' || op === 'erase') {

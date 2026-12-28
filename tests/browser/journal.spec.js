@@ -9,8 +9,9 @@ test.beforeEach(async ({page})=>{
 });
 test.afterEach(async ({context})=>{
   await context.setOffline(false);
+  const session = await context.request.post('/api/session',{headers:{'X-Journal':'1'}});
   const result = await context.request.post('/api/case',{
-    headers:{'X-Journal':'1'}, data:{op:'erase',id:'00000000-0000-0000-0000-000000000000'}
+    headers:{'X-Journal':'1','X-WY-CSRF':session.headers()['x-wy-csrf']}, data:{op:'erase',id:'00000000-0000-0000-0000-000000000000'}
   });
   expect(result.ok()).toBeTruthy();
 });
@@ -19,6 +20,7 @@ test('demo reaches a labelled report in under two minutes',async ({page})=>{
   await button(page,'Try the demo →').click();
   await button(page,'Simulate pause').click();
   await button(page,'Simulate website check').click();
+  await expect(page.getByText('Works',{exact:true})).toHaveCount(2);
   await expect(page.getByText(/Likely cause:/)).toHaveCount(0);
   await button(page,'Simulate website check').click();
   await expect(page.getByText('Likely cause: Backup upload started')).toBeVisible();

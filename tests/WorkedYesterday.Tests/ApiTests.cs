@@ -43,6 +43,7 @@ public sealed class SqlHost : IAsyncLifetime
         client.DefaultRequestHeaders.Add("X-Journal", "1");
         var response = await client.PostAsync("/api/session", null);
         response.EnsureSuccessStatusCode();
+        client.DefaultRequestHeaders.Add("X-WY-CSRF", response.Headers.GetValues("X-WY-CSRF").Single());
         var cases = await response.Content.ReadFromJsonAsync<JsonElement[]>();
         Assert.NotNull(cases);
         Assert.Empty(cases);
@@ -73,6 +74,19 @@ public class ApiTests(SqlHost host) : IClassFixture<SqlHost>
         Assert.True(response.Headers.CacheControl?.NoStore);
         var text = await response.Content.ReadAsStringAsync();
         return text.Length == 0 ? default : JsonSerializer.Deserialize<JsonElement>(text);
+    }
+
+    [Fact]
+    public async Task BrowserRequestsRequireSameOriginAndSessionAntiforgeryToken()
+    {
+        using var c = await host.Session();
+        c.DefaultRequestHeaders.Add("Origin", "https://other.invalid");
+        using var rejected = await c.PostAsync("/api/session", null);
+        Assert.Equal(HttpStatusCode.Forbidden, rejected.StatusCode);
+        Assert.Contains("frame-ancestors 'none'", rejected.Headers.GetValues("Content-Security-Policy").Single());
+        c.DefaultRequestHeaders.Remove("Origin");
+        c.DefaultRequestHeaders.Remove("X-WY-CSRF");
+        await Send(c, new { op = "demo", id = Guid.NewGuid() }, HttpStatusCode.Forbidden);
     }
 
     [Fact]
