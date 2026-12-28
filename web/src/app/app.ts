@@ -49,7 +49,7 @@ export class App {
   name = '';
   kind = 'Wi-Fi';
   intermittent = false;
-  preset = '';
+  preset: { id: string; name: string } | null = null;
   custom = '';
   at = '';
   minutes = 1;
@@ -69,9 +69,9 @@ export class App {
   get presets() {
     switch (this.current()?.kind) {
       case 'Wi-Fi':
-        return ['Backup upload started', 'Video stream started'];
+        return [{id: 'upload', name: 'Backup upload started'}, {id: 'stream', name: 'Video stream started'}];
       case 'Printer':
-        return ['Print queue paused'];
+        return [{id: 'queue', name: 'Print queue paused'}];
       default:
         return [];
     }
@@ -82,6 +82,16 @@ export class App {
       : c.name === 'Video stream started'
         ? 'Pause the video stream'
         : 'Resume the print queue';
+  }
+  saveChange(unknownTime = false) {
+    return this.run('change', {
+      name: this.preset?.name ?? this.custom.trim(),
+      preset: this.preset?.id,
+      at: unknownTime ? null : this.changeTime(),
+      minutes: this.minutes,
+      reversible: !!this.preset && this.reversible,
+      kind: this.slow ? 'slow' : '',
+    });
   }
   timeline(t: Incident) {
     return [

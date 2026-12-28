@@ -165,4 +165,4 @@ class Journal(DbContextOptions<Journal> options) : DbContext(options)
 }
 public record Command(string Op, Guid Id, int Version = 0, string Name = "", string Kind = "",
     DateTimeOffset? At = null, bool Works = false, int Minutes = 1, bool Reversible = false,
-    bool Intermittent = false, int[]? Ids = null);
+    bool Intermittent = false, int[]? Ids = null, string? Preset = null);

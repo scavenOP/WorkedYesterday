@@ -113,17 +113,17 @@
                   </button>
                 </div>
                 <h3>What changed?</h3>
-                @for (p of presets; track p) {
+                @for (p of presets; track p.id) {
                   <button
                     class="plain"
-                    (click)="preset = p; reversible = true; panel.set('change')"
+                    (click)="preset = p; reversible = false; panel.set('change')"
                   >
-                    {{ p }}
+                    {{ p.name }}
                   </button>
                 }
                 <button
                   class="plain"
-                  (click)="preset = ''; reversible = false; panel.set('change')"
+                  (click)="preset = null; reversible = false; panel.set('change')"
                 >
                   + Other
                 </button>
@@ -131,7 +131,7 @@
                   @if (preset) {
                     <label class="pick"
                       ><input type="checkbox" [(ngModel)]="reversible" />Safe to reverse ·
-                      {{ preset }}</label
+                      {{ preset.name }}</label
                     >
                   } @else {
                     <label
@@ -146,21 +146,14 @@
                   >
                   <button
                     [disabled]="!(preset || custom.trim())"
-                    (click)="
-                      run('change', {
-                        name: preset || custom,
-                        at: changeTime(),
-                        minutes,
-                        reversible,
-                        kind: slow ? 'slow' : '',
-                      })
-                    "
+                    (click)="saveChange()"
                   >
                     Save change
                   </button>
                   <button
                     class="link"
-                    (click)="run('change', { name: preset || custom, minutes, reversible })"
+                    [disabled]="!(preset || custom.trim())"
+                    (click)="saveChange(true)"
                   >
                     Time unknown
                   </button>

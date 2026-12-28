@@ -33,8 +33,13 @@ test('demo reaches a labelled report in under two minutes',async ({page})=>{
 test('manual timeline survives reload and safety stop overrides undo',async ({page})=>{
   await button(page,'+ New case').click();
   await page.getByPlaceholder('e.g. Upstairs Wi-Fi').fill('Manual Wi-Fi');
-  for (const name of ['Continue','No risks apply','✓ Works','Backup upload started','Save change','× Broken'])
+  for (const name of ['Continue','No risks apply','✓ Works','Backup upload started'])
     await button(page,name).click();
+  const permission=page.getByRole('checkbox',{name:/Safe to reverse/});
+  await expect(permission).not.toBeChecked();
+  await permission.check();
+  await button(page,'Save change').click();
+  await button(page,'× Broken').click();
   await expect(button(page,'Record reversal')).toBeVisible();
   await fits(page);
   await button(page,'Safety concern · Stop').click();
