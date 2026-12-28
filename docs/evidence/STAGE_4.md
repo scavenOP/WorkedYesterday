@@ -1,5 +1,7 @@
 # Stage 4 · Test
 
+**Docker verification passed on 28 December 2026.** The Release suite passed 23 of 23 tests with WY_SQL set to container. All 10 API integration tests used a disposable SQL Server 2022 instance. The other 13 tests covered the planner and timeline. This follow-up closes the container verification gap from the initial LocalDB run.
+
 **The planner used fewer checks but identified fewer causes.** In [the benchmark](BENCHMARK.md), it ranked the true change first in 391 of 800 single-cause cases (48.9%). Newest-first reached 52.8% and seeded random order reached 56.5%. Mean observations were 5.31, 5.67 and 5.66 respectively. The planner reversed 5,628 changes across all cases, more than either baseline.
 
 The planner made 178 named predictions in 1,200 cases. Of those, 90 were correct under strict scoring, 88 were false and 1,022 cases had no verdict. These simulations do not establish accuracy in households.
@@ -22,6 +24,18 @@ The owner confirmed GPT-6.3 at Medium. The Windows sandbox failed to start, so l
 | 2026-12-28 | 4 Test | xUnit | GPT-6.3 | Medium | Check application transitions | Corrections, partial groups, priors and handoff | d0f9a98 | Four additional tests and full Release suite | 23 passed, 0 skipped. Build clean. | None |
 | 2026-12-28 | 4 Test | Playwright | GPT-6.3 | Medium | Verify responsive workflows | Demo, safety, persistence and offline recovery | 47478b0 | Chrome at 360 and 1280 CSS pixels | 6/6 passed. Demo tests took 2.8 and 1.3 seconds in automation. Human timing not done. | None |
 | 2026-12-28 | 4 Test | C# simulator and independent JS verifier | GPT-6.3 | Medium | Compare policies fairly | Run paired benchmark twice | 99bbf4b | Case 12 showed 59 minutes vs 54 in the trace. Excluded trailing unused waits and repeated both runs. | Identical final files. Verified 3,600 traces. Accuracy trailed both baselines. | None |
+| 2026-12-28 | 4 Test | Testcontainers follow-up | GPT-6.3 (last reported) | Medium (last reported) | Verify the SQL Server container path | Rerun after Docker installation | 845e03e tested | Checked the TRX counts, SQL readiness and cleanup | 10 API, 9 planner and 4 timeline tests passed. No skips. Both temporary containers removed. | None reported |
+
+## Docker follow-up
+
+The Windows sandbox failed to start. An approved shell retry initially lacked the newly installed Docker CLI on PATH. Refreshing PATH for that process resolved it. Docker Desktop 4.103.0 reported Engine 29.10.2 on Linux amd64. Testcontainers started mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04, passed its SQL readiness query and created a fresh test database. The first run took about 6 minutes 24 seconds including the image download.
+
+Run from the repository root after restoring dependencies. The raw TRX stays in ignored local storage.
+
+~~~powershell
+$env:WY_SQL = 'container'
+dotnet test WorkedYesterday.slnx -c Release --no-restore --logger "console;verbosity=normal" --logger "trx;LogFileName=stage4-docker.trx" --results-directory .artifacts/docker-tests
+~~~
 
 ## Protocol
 
