@@ -91,6 +91,7 @@ app.MapPost("/api/case", async Task<IResult> (Command cmd, HttpContext ctx, Jour
         {
             var past = await mine.Where(c => !c.Demo && c.Name == row.Name).ToListAsync();
             t.Learn(past.Select(c => c.Read()));
+            if (Timeline.Hazard(row.Name)) t.Screen = "blocked";
         }
         db.Cases.Add(row);
     }

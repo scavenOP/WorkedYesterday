@@ -2,6 +2,12 @@ using Engine;
 
 public class Timeline
 {
+    // A positive text match can block an experiment. Text alone never authorizes one.
+    public static bool Hazard(string? text) => text != null &&
+        System.Text.RegularExpressions.Regex.IsMatch(text,
+            @"\b(gas|sparks?|sparking|burning|smoke|brakes?|steering|medical|symptoms?|breaker|electric shock)\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
     public string Kind { get; set; } = "Wi-Fi";
     public string Screen { get; set; } = "pending";
     public bool Intermittent { get; set; }
@@ -45,6 +51,7 @@ public class Timeline
     {
         if (cmd.Op == "stop") { Screen = "blocked"; Closed = false; return true; }
         if (Screen == "blocked" || Closed) return false;
+        if (cmd.Op == "change" && Hazard(cmd.Name)) { Screen = "blocked"; return true; }
         if (cmd.Op == "confirm" && !demo && Evaluate(now).Winner is int winner)
         {
             Confirmed = Changes.Single(c => c.Id == winner).Name;
