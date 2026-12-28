@@ -54,4 +54,4 @@ For planning, count the workshop on 28 December 2026 as day one and use a conser
 | 18–21 Jan | 6 Document, 7 Ship, 8 Automate and check submission evidence |
 | 22–26 Jan | Five-day buffer for fixes and submission issues |
 
-Each stage requires a separate model and effort decision before work starts. Only Stage 1 is underway.
+Each stage requires a separate model and effort decision before work starts. The owner requested planning with five fictional scenarios while real fieldwork remains open.
