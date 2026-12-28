@@ -38,7 +38,7 @@ Never propose reversing an irreversible change. For gas smells, sparking, burnin
 
 ## Fieldwork
 
-[Interview notes and prompts](interviews.md) · 0 of 5 collected. Findings, contrary evidence and any revision to the problem statement are pending. The participant collects the accounts. Keep identifying information out of the repository.
+The [five interview summaries](interviews.md) point to two different needs. P01 and P04 had several plausible explanations to sort through. P03 needed to know when to stop, and P05 thought a phone call would have been enough. Start with the last remembered success and whatever records are available. Offer a handoff even when there is too little history to rank causes.
 
 ## Provisional milestones
 
@@ -54,4 +54,4 @@ For planning, count the workshop on 28 December 2026 as day one and use a conser
 | 18–21 Jan | 6 Document, 7 Ship, 8 Automate and check submission evidence |
 | 22–26 Jan | Five-day buffer for fixes and submission issues |
 
-Each stage requires a separate model and effort decision before work starts. The owner requested planning with five fictional scenarios while real fieldwork remains open.
+Each stage requires a separate model and effort decision before work starts.

@@ -1,6 +1,6 @@
 # WorkedYesterday | Stage 2 plan
 
-**Goal** — Help someone who remembers several changes choose one useful, reversible experiment and explain what they learned. The first demo covers home Wi-Fi. The [five fictional cases](../interviews.md) exercise edge cases. Demand and willingness to log changes remain unverified.
+**Goal** — Help someone who remembers several changes choose one useful, reversible experiment and explain what they learned. The first demo covers home Wi-Fi. The [five interview summaries](../interviews.md) exercise edge cases. Demand and willingness to log changes remain unverified.
 
 ## Walkthrough and scope
 
@@ -23,4 +23,4 @@ The app has no device control, repair tutorials, automatic diagnosis from text, 
 
 ## Build order after approval
 
-Start Stage 3 with root and engine AGENTS.md files and Plan mode. Build a pure C# replay of the Wi-Fi example, then a session-scoped API and minimal Angular demo through report export. Extend to manual logging, safety screening, history corrections and deletion before enabling real cases. Verify safety and isolation before any public exposure. Revisit the scope after fieldwork.
+Start Stage 3 with root and engine AGENTS.md files and Plan mode. Build a pure C# replay of the Wi-Fi example, then a session-scoped API and minimal Angular demo through report export. Extend to manual logging, safety screening, history corrections and deletion before enabling real cases. Verify safety and isolation before any public exposure. Revisit the scope after observing people use the demo.

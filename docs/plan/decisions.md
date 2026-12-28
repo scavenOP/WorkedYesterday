@@ -22,4 +22,4 @@ Use expiring anonymous device sessions, isolated demo copies and explicit text e
 
 ## D05 · Restrict real experiments
 
-Start with reviewed Wi-Fi and printer presets. Other Things support safe historical logging and handoff only. Automated text interpretation cannot reliably clear a hazard. Require structured screening and explicit confirmation. Expand the allowlist only after review. This proposed scope reflects the hazards in M03 and uncertainty in M05.
+Start with reviewed Wi-Fi and printer presets. Other Things support safe historical logging and handoff only. Automated text interpretation cannot reliably clear a hazard. Require structured screening and explicit confirmation. Expand the allowlist only after review. This proposed scope reflects the hazards in P03 and uncertainty in P05.
