@@ -1,5 +1,7 @@
 # WorkedYesterday evidence pack
 
+[Stage 3 build evidence, local run instructions and known gaps](STAGE_3.md)
+
 Workshop date supplied by the participant. The [selector screenshot](model-medium.png) shows GPT-6.3 Astra at Medium. The owner confirmed this selection for Stage 2. It does not establish the settings of earlier calls. Stage review screenshots and public commit links are pending.
 
 | Date | Stage | Capability | Model | Effort | Why | Prompt summary | Commit or PR | Verification | Result | Effort change |
