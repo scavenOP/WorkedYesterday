@@ -3,7 +3,7 @@ using System.Text.Json;
 using Engine;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-const int Seed = 28122026;
+int seed = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 28122026;
 const int Budget = 10;
 var start = new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
 string[] strata = ["Immediate", "Intermittent", "Delayed", "Irreversible", "Unlogged", "Two causes"];
@@ -17,7 +17,7 @@ File.WriteAllLines(Path.Combine(output, "runs.jsonl"), results.Select(r => JsonS
 var summary = new List<string> {
     "# Simulated troubleshooting benchmark",
     "",
-    $"Seed {Seed}. {cases.Length} cases per strategy. Budget {Budget} observations after the opening failure.",
+    $"Seed {seed}. {cases.Length} cases per strategy. Budget {Budget} observations after the opening failure.",
     "",
     "Counts use all cases in each row unless a denominator is shown. Top 1 covers the four single-cause strata. Correct counts only single-cause verdicts. A named verdict on an unlogged or dual fault is false.",
     "",
@@ -52,7 +52,7 @@ static double Median(IEnumerable<int> values)
 
 Scenario Generate(int id, string stratum)
 {
-    var rng = new Random(Seed + id);
+    var rng = new Random(seed + id);
     int count = rng.Next(3, 11);
     var ids = Enumerable.Range(1, count).ToArray();
     rng.Shuffle(ids);
@@ -87,7 +87,7 @@ RunResult Run(Scenario sample, string policy)
             now = ready;
             p = Analyze();
         }
-        bool repeat = p.Status.StartsWith("Repeat", StringComparison.Ordinal);
+        bool repeat = p.Recheck;
         if (p.Winner != null || (p.Next.Length == 0 && !repeat)) break;
         var eligible = changes.Where(c => c.Allowed && c.Undone == null).ToArray();
         int[] chosen = repeat ? [] : policy switch
@@ -114,7 +114,7 @@ RunResult Run(Scenario sample, string policy)
     return new(sample.Id, sample.Stratum, policy, trace.Count, trace.Count(x => x.Ids.Length > 0),
         trace.Sum(x => x.Ids.Length), trace.LastOrDefault()?.Minute ?? 0, p.Ranking[0].Id, p.Winner,
         single, single && p.Ranking[0].Id == sample.Hidden[0], single && p.Winner == sample.Hidden[0],
-        p.Status.StartsWith("No single", StringComparison.Ordinal), trace);
+        p.Conflict, trace);
 }
 
 record Scenario(int Id, string Stratum, Change[] Changes, int[] Hidden, int[] Order, bool[] Flips, Check[] Opening);
