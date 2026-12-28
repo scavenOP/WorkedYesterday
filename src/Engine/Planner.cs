@@ -5,7 +5,7 @@ public record Change(int Id, string Name, DateTimeOffset? At, int Minutes,
 public record Check(DateTimeOffset At, bool Works);
 public record Chance(int Id, string Name, double Probability);
 public record Plan(string Status, Chance[] Ranking, int[] Next, double Gain = 0,
-    DateTimeOffset? WaitUntil = null, int? Winner = null);
+    DateTimeOffset? WaitUntil = null, int? Winner = null, bool Recheck = false, bool Conflict = false);
 
 public static class Planner
 {
@@ -71,22 +71,31 @@ public static class Planner
         var ranks = states.GroupBy(s => s.Cause).Select(g => new Chance(g.Key?.Id ?? 0,
             g.Key?.Name ?? "Unlogged cause", g.Sum(s => s.P))).OrderByDescending(x => x.Probability).ToArray();
         if (mature.Count >= 4 && Tail(mature.Count, states.Min(s => s.Misses), noise) < .05)
-            return new("No single change explains these checks.", ranks, []);
+            return new("No single change explains these checks.", ranks, [], Conflict: true);
         var lead = suspects.FirstOrDefault(c => c.Id == ranks[0].Id);
-        if (lead?.Undone is { } undo && ranks[0].Probability >= .85 &&
-            ranks[0].Probability - ranks[1].Probability >= .25 &&
-            actions.Count(c => c.Undone == undo) == 1 &&
-            mature.Where(x => x.At >= undo.AddMinutes(lead.Delay)).TakeLast(2).Count(x => x.Works) == 2)
-            return new("Likely cause: " + lead.Name, ranks, [], Winner: lead.Id);
         if (actions.Length > 0)
         {
             var latest = actions.Max(c => c.Undone!.Value);
-            if (mature.Where(x => x.At >= ready).TakeLast(2).Count(x => x.Works) == 2)
-                return new("Service recovered, but there is not enough evidence to isolate one cause.", ranks, []);
-            if (last >= latest && last.Value.AddMinutes(5) > ready) ready = last.Value.AddMinutes(5);
-            if (now < ready) return new("Wait for an independent check.", ranks, [], WaitUntil: ready);
-            if (last < latest || lastAcceptedWorks)
-                return new("Repeat the same check without changing anything else.", ranks, []);
+            // With cumulative reversals the last change alone and a combination can predict
+            // exactly the same outcomes. A check between actions cannot exclude that combination.
+            bool isolated = lead?.Undone != null && actions.Length == 1;
+            var settledChecks = mature.Where(x => x.At >= ready).ToArray();
+            if (settledChecks.TakeLast(2).Count(x => x.Works) == 2)
+            {
+                if (actions.Length > 1)
+                    return new("Service recovered after several changes. A combination may be responsible. Not enough evidence for a single cause.", ranks, []);
+                if (isolated && ranks[0].Probability >= .85 && ranks[0].Probability - ranks[1].Probability >= .25)
+                    return new("Likely cause: " + lead!.Name, ranks, [], Winner: lead.Id);
+
+                // Further successes can only redistribute mass between reversed and active causes.
+                double reversed = ranks.Where(r => actions.Any(c => c.Id == r.Id)).Sum(r => r.Probability);
+                if (!isolated || ranks[0].Probability <= .85 * reversed)
+                    return new("Service recovered, but there is not enough evidence to isolate one cause.", ranks, []);
+            }
+            var nextCheck = last >= latest && last.Value.AddMinutes(5) > ready ? last.Value.AddMinutes(5) : ready;
+            if (now < nextCheck) return new("Wait for an independent check.", ranks, [], WaitUntil: nextCheck);
+            if (settledChecks.Length == 0 || lastAcceptedWorks)
+                return new("Repeat the same check without changing anything else.", ranks, [], Recheck: true);
         }
         var options = ranks.Select(r => suspects.FirstOrDefault(c => c.Id == r.Id))
             .OfType<Change>().Where(c => c.Allowed && c.Undone is null).Take(12).ToArray();
