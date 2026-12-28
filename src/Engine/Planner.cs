@@ -12,7 +12,8 @@ public static class Planner
     sealed class State(Change? change, int lag, double weight)
     {
         public Change? Cause => change;
-        public double P = weight;
+        public double LogWeight = weight;
+        public double P;
         public int Misses;
         public bool Broken(DateTimeOffset at) => change is null ||
             (at >= change.At!.Value.AddMinutes(lag) &&
@@ -33,13 +34,15 @@ public static class Planner
             return Empty("Clarify change times before ranking.");
         var suspects = history.Where(c => c.At > good.At && c.At < bad.At).OrderBy(c => c.Id).ToArray();
         if (suspects.Length == 0) return Empty("Not enough evidence. The cause may be unlogged.");
-        var raw = suspects.Select(c => c.Weight * Math.Pow(2, -(bad.At - c.At!.Value).TotalDays / 7)).ToArray();
-        List<State> states = [new(null, 0, .2)];
+        var raw = suspects.Select(c => Math.Log(c.Weight) - Math.Log(2) * (bad.At - c.At!.Value).TotalDays / 7).ToArray();
+        var peak = raw.Max();
+        var logTotal = peak + Math.Log(raw.Sum(x => Math.Exp(x - peak)));
+        List<State> states = [new(null, 0, Math.Log(.2))];
         for (int i = 0; i < suspects.Length; i++)
         {
             var c = suspects[i];
             int[] lags = c.Delay > 0 ? [0, c.Delay] : [0];
-            foreach (int lag in lags) states.Add(new(c, lag, .8 * raw[i] / raw.Sum() / lags.Length));
+            foreach (int lag in lags) states.Add(new(c, lag, Math.Log(.8 / lags.Length) + raw[i] - logTotal));
         }
         double noise = intermittent ? .25 : .1;
         var mature = new List<Check>();
@@ -57,11 +60,12 @@ public static class Planner
             {
                 bool miss = s.Broken(check.At) == check.Works;
                 if (miss && settled) s.Misses++;
-                s.P *= miss ? noise : 1 - noise;
+                s.LogWeight += Math.Log(miss ? noise : 1 - noise);
             }
-            double total = states.Sum(s => s.P);
-            foreach (var s in states) s.P /= total;
         }
+        var maxLog = states.Max(s => s.LogWeight);
+        double total = states.Sum(s => Math.Exp(s.LogWeight - maxLog));
+        foreach (var s in states) s.P = Math.Exp(s.LogWeight - maxLog) / total;
         var ranks = states.GroupBy(s => s.Cause).Select(g => new Chance(g.Key?.Id ?? 0,
             g.Key?.Name ?? "Unlogged cause", g.Sum(s => s.P))).OrderByDescending(x => x.Probability).ToArray();
         if (mature.Count >= 4 && Tail(mature.Count, states.Min(s => s.Misses), noise) < .05)
@@ -75,6 +79,8 @@ public static class Planner
         if (actions.Length > 0)
         {
             var latest = actions.Max(c => c.Undone!.Value);
+            if (mature.Where(x => x.At >= ready).TakeLast(2).Count(x => x.Works) == 2)
+                return new("Service recovered, but there is not enough evidence to isolate one cause.", ranks, []);
             if (last >= latest && last.Value.AddMinutes(5) > ready) ready = last.Value.AddMinutes(5);
             if (now < ready) return new("Wait for an independent check.", ranks, [], WaitUntil: ready);
             if (last < latest || checks.Last().Works)
