@@ -60,15 +60,22 @@ public class Timeline
         }
         if (cmd.Op == "close") { Closed = true; return true; }
         if (cmd.Op == "safe" && !demo) { Screen = "safe"; return true; }
-        if (Screen != "safe" || Changes.Count + Checks.Count >= 500) return false;
+        if (Screen != "safe" || Changes.Count + Checks.Count + PreviousRevisions.Count >= 500) return false;
         var at = cmd.At ?? now;
         if (at > now || at.Year < 1900) return false;
         switch (cmd.Op)
         {
             case "change" when !demo:
                 if (string.IsNullOrWhiteSpace(cmd.Name) || cmd.Name.Length > 80 || cmd.Minutes is < 1 or > 120) return false;
-                bool preset = (Kind, cmd.Name) is ("Wi-Fi", "Backup upload started") or
-                    ("Wi-Fi", "Video stream started") or ("Printer", "Print queue paused");
+                string? label = (Kind, cmd.Preset) switch
+                {
+                    ("Wi-Fi", "upload") => "Backup upload started",
+                    ("Wi-Fi", "stream") => "Video stream started",
+                    ("Printer", "queue") => "Print queue paused",
+                    _ => null
+                };
+                bool preset = label != null;
+                if (cmd.Preset != null && label != cmd.Name) return false;
                 Changes.Add(new(Changes.Count + 1, cmd.Name, cmd.At, cmd.Minutes, preset && cmd.Reversible,
                     cmd.Kind == "slow" ? 30 : 0, (preset ? 2 : 1) * Factors.GetValueOrDefault(cmd.Name, .5)));
                 return true;
@@ -89,7 +96,8 @@ public class Timeline
             case "decline":
             case "undo":
                 var plan = Evaluate(now);
-                if (cmd.Ids is not { Length: > 0 } ids || ids.Any(i => !plan.Next.Contains(i))) return false;
+                if (cmd.Ids is not { Length: > 0 and <= 3 } ids || ids.Distinct().Count() != ids.Length ||
+                    ids.Any(i => !plan.Next.Contains(i))) return false;
                 if (cmd.Op == "decline") Declined.AddRange(ids);
                 else
                 {

@@ -5,13 +5,15 @@
   @if (current()) {
     <button class="link" (click)="run('home')">← All cases</button>
   } @else {
-    <small>Private to this browser</small>
+    <small>Browser session</small>
   }
 </header>
 <main>
   <div role="status">{{ offline() ? 'Offline · Reconnect to load or save cases.' : note() }}</div>
   <fieldset [disabled]="busy() || offline()">
-    @if (current(); as t) {
+    @if (needsReload()) {
+      <button (click)="run('home')">Reload cases</button>
+    } @else if (current(); as t) {
       <div class="row">
         <div>
           <small>{{ t.demo ? 'Simulated demo' : t.kind }}</small>
@@ -22,15 +24,17 @@
       @if (panel() === 'report') {
         <article>
           <h2>Share with a technician</h2>
-          <p>Remove anything private before copying.</p>
+          <p id="report-help">Remove anything private before copying. Press Escape to close.</p>
           <textarea
+            id="report-preview"
+            aria-describedby="report-help"
             aria-label="Report preview"
             rows="10"
             [ngModel]="report()"
             (ngModelChange)="report.set($event)"
           ></textarea>
           <button (click)="copy()">Copy report</button>
-          <button class="plain" (click)="panel.set('')">Close preview</button>
+          <button class="plain" (click)="closeReport()">Close preview</button>
         </article>
       }
       @if (t.screen === 'pending') {
@@ -113,17 +117,17 @@
                   </button>
                 </div>
                 <h3>What changed?</h3>
-                @for (p of presets; track p) {
+                @for (p of presets; track p.id) {
                   <button
                     class="plain"
-                    (click)="preset = p; reversible = true; panel.set('change')"
+                    (click)="preset = p; reversible = false; panel.set('change')"
                   >
-                    {{ p }}
+                    {{ p.name }}
                   </button>
                 }
                 <button
                   class="plain"
-                  (click)="preset = ''; reversible = false; panel.set('change')"
+                  (click)="preset = null; reversible = false; panel.set('change')"
                 >
                   + Other
                 </button>
@@ -131,7 +135,7 @@
                   @if (preset) {
                     <label class="pick"
                       ><input type="checkbox" [(ngModel)]="reversible" />Safe to reverse ·
-                      {{ preset }}</label
+                      {{ preset.name }}</label
                     >
                   } @else {
                     <label
@@ -146,21 +150,14 @@
                   >
                   <button
                     [disabled]="!(preset || custom.trim())"
-                    (click)="
-                      run('change', {
-                        name: preset || custom,
-                        at: changeTime(),
-                        minutes,
-                        reversible,
-                        kind: slow ? 'slow' : '',
-                      })
-                    "
+                    (click)="saveChange()"
                   >
                     Save change
                   </button>
                   <button
                     class="link"
-                    (click)="run('change', { name: preset || custom, minutes, reversible })"
+                    [disabled]="!(preset || custom.trim())"
+                    (click)="saveChange(true)"
                   >
                     Time unknown
                   </button>
@@ -178,7 +175,7 @@
                   </div>
                   <div class="bar"><span [style.width.%]="100 * r.probability"></span></div>
                 }
-                <p>Estimates based on the checks so far. A likely cause can still be wrong.</p>
+                <p>These estimates assume one cause. Several changes may have worked together.</p>
               </article>
             }
             <article>
@@ -189,7 +186,7 @@
                     e.at ? (e.at | date: 'MMM d, HH:mm:ss') : 'Time unknown'
                   }}</time>
                   @if (e.id && !t.demo && !t.closed) {
-                    <button class="link" (click)="panel.set('time' + e.id)">Edit time</button>
+                    <button class="link" [attr.aria-label]="'Edit time for ' + e.label" (click)="panel.set('time' + e.id)">Edit time</button>
                     @if (panel() === 'time' + e.id) {
                       <input
                         aria-label="Corrected time"
@@ -272,6 +269,7 @@
           <button class="link" (click)="remove(true)">Erase all</button>
         }
       </div>
+      <p>Anyone using this browser profile can read your cases. Erase them before sharing the device.</p>
       @for (r of rows(); track r.id) {
         <button class="case" (click)="run('read', { id: r.id })">
           {{ r.name }} {{ r.demo ? '· Demo' : '' }} <span>Open →</span>

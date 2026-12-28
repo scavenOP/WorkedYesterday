@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Engine;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
@@ -11,6 +12,12 @@ var connection = builder.Configuration.GetConnectionString("Journal") ??
     (local ? @"Server=(localdb)\MSSQLLocalDB;Database=WorkedYesterday_Stage3;Integrated Security=True;TrustServerCertificate=True" :
     throw new InvalidOperationException("Configure ConnectionStrings__Journal."));
 builder.Services.AddDbContext<Journal>(o => o.UseSqlServer(connection));
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-WY-CSRF";
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = local ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+});
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 32768);
 builder.Services.AddRateLimiter(o =>
 {
@@ -23,6 +30,14 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<Journal>().Database.EnsureCreatedAsync();
 if (!local) app.UseHttpsRedirection();
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers.ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+    ctx.Response.Headers.XContentTypeOptions = "nosniff";
+    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
 var root = Path.GetFullPath("../../web/dist/web/browser", app.Environment.ContentRootPath);
 if (Directory.Exists(root))
 {
@@ -34,13 +49,16 @@ app.UseRateLimiter();
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers.CacheControl = "no-store";
-    // Cross-origin requests cannot set this header without a successful CORS preflight.
-    if (ctx.Request.Headers["X-Journal"] != "1" || ctx.Request.Headers["Sec-Fetch-Site"] == "cross-site")
+    var request = ctx.Request;
+    var origin = request.Headers.Origin;
+    if (request.Headers["X-Journal"] != "1" || request.Headers["Sec-Fetch-Site"] == "cross-site" ||
+        (origin.Count > 0 && !string.Equals(origin.ToString(), $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase)))
     { ctx.Response.StatusCode = 403; return; }
     await next();
 });
-app.MapPost("/api/session", async (HttpContext ctx, Journal db) =>
+app.MapPost("/api/session", async (HttpContext ctx, Journal db, IAntiforgery csrf) =>
 {
+    ctx.Response.Headers["X-WY-CSRF"] = csrf.GetAndStoreTokens(ctx).RequestToken;
     var now = DateTimeOffset.UtcNow;
     var key = Owner(ctx);
     if (key == null || !await db.Devices.AnyAsync(d => d.Id == key && d.Expires > now))
@@ -62,8 +80,9 @@ app.MapPost("/api/session", async (HttpContext ctx, Journal db) =>
     return Results.Ok(await db.Cases.Where(c => c.Owner == key).OrderByDescending(c => c.Created)
         .Select(c => new { c.Id, c.Name, c.Demo }).ToArrayAsync());
 });
-app.MapPost("/api/case", async Task<IResult> (Command cmd, HttpContext ctx, Journal db) =>
+app.MapPost("/api/case", async Task<IResult> (Command cmd, HttpContext ctx, Journal db, IAntiforgery csrf) =>
 {
+    if (!await csrf.IsRequestValidAsync(ctx)) return Results.StatusCode(403);
     var owner = Owner(ctx);
     var now = DateTimeOffset.UtcNow;
     if (owner == null || !await db.Devices.AnyAsync(d => d.Id == owner && d.Expires > now))
@@ -165,4 +184,4 @@ class Journal(DbContextOptions<Journal> options) : DbContext(options)
 }
 public record Command(string Op, Guid Id, int Version = 0, string Name = "", string Kind = "",
     DateTimeOffset? At = null, bool Works = false, int Minutes = 1, bool Reversible = false,
-    bool Intermittent = false, int[]? Ids = null);
+    bool Intermittent = false, int[]? Ids = null, string? Preset = null);

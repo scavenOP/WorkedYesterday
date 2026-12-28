@@ -11,6 +11,15 @@ assert.equal(samples.length,1200);
 assert.equal(runs.length,3600);
 const inputs = new Map(samples.map(x=>[x.Id,x]));
 assert.equal(inputs.size,1200);
+for(const c of samples){
+  assert.equal(c.Hidden.length, c.Stratum==='Unlogged'?0:c.Stratum==='Two causes'?2:1);
+  assert.equal(new Set(c.Hidden).size,c.Hidden.length);
+  assert.equal(c.Flips.length,10);
+  assert.ok(c.Changes.length>=3 && c.Changes.length<=10);
+  assert.equal(new Set(c.Changes.map(x=>x.Id)).size,c.Changes.length);
+  assert.ok(c.Hidden.every(id=>c.Changes.some(x=>x.Id===id)));
+  for(const x of c.Changes) assert.equal(x.Allowed,!(c.Stratum==='Irreversible' && c.Hidden.includes(x.Id)));
+}
 for(const s of ['Immediate','Intermittent','Delayed','Irreversible','Unlogged','Two causes']){
   assert.equal(samples.filter(c=>c.Stratum===s).length,200);
 }
@@ -27,7 +36,7 @@ for(const run of runs){
   const undone = new Set();
   let clock=0, experiments=0;
   assert.equal(run.Trace.length,run.Checks);
-  assert.ok(run.Checks<=10);
+  assert.ok(run.Checks>0 && run.Checks<=10);
   for (const [index,step] of run.Trace.entries()){
     if(step.Ids.length){
       assert.ok(step.Ids.length<=3);
@@ -51,6 +60,11 @@ for(const run of runs){
   assert.equal(clock,run.Minutes);
   assert.equal(experiments,run.Experiments);
   assert.equal(undone.size,run.Undone);
+  if(run.Winner!==null){
+    assert.equal(run.Winner,run.Leader);
+    assert.ok(undone.has(run.Winner));
+    assert.equal(run.Trace.slice(-2).filter(x=>x.Works).length,2);
+  }
   assert.equal(run.Correct,c.Hidden.length===1 && c.Hidden[0]===run.Winner);
   assert.equal(run.TopCorrect,c.Hidden.length===1 && c.Hidden[0]===run.Leader);
 }

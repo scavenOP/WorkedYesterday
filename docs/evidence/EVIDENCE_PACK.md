@@ -1,5 +1,7 @@
 # WorkedYesterday evidence pack
 
+[Stage 5 review findings, fixes and verification](STAGE_5.md) · [Benchmark replay](REVIEW_BENCHMARK.md) · [New seed](REVIEW_HOLDOUT.md)
+
 [Stage 4 tests and reproduction steps](STAGE_4.md) · [Benchmark results](BENCHMARK.md)
 
 [Stage 3 build evidence, local run instructions and known gaps](STAGE_3.md)

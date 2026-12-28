@@ -17,7 +17,7 @@ public class TimelineTests
     public void CorrectionReplaysAndDeclinedActionCannotBeForced()
     {
         var t = Open();
-        Assert.True(t.Apply(new("change", Id, Name: "Backup upload started", Reversible: true), Now, false));
+        Assert.True(t.Apply(new("change", Id, Name: "Backup upload started", Reversible: true, Preset: "upload"), Now, false));
         Assert.Empty(t.Evaluate(Now).Next);
         Assert.True(t.Apply(new("time", Id, At: Now.AddHours(-1), Ids: [1]), Now, false));
         Assert.Null(Assert.Single(t.PreviousRevisions).At);
@@ -57,6 +57,36 @@ public class TimelineTests
         t.Learn([example]);
         Assert.Equal(2d / 3, t.Factors[example.Confirmed], 10);
         Assert.Equal(1d / 3, t.Factors[example.Changes[0].Name], 10);
+    }
+
+    [Fact]
+    public void PresetMustMatchKindLabelAndExplicitConsent()
+    {
+        var t = Open();
+        var command = new Command("change", Id, Name: "Backup upload started", Preset: "upload", At: Now.AddHours(-1));
+        Assert.False(t.Apply(command with { Preset = "queue", Reversible = true }, Now, false));
+        Assert.False(t.Apply(command with { Name = "Something else", Reversible = true }, Now, false));
+        Assert.True(t.Apply(command, Now, false));
+        Assert.Empty(t.Evaluate(Now).Next);
+    }
+
+    [Fact]
+    public void RevisionsCountTowardLimitButCannotPreventStop()
+    {
+        var t = Open();
+        Assert.True(t.Apply(new("change", Id, Name: "Other"), Now, false));
+        t.PreviousRevisions.AddRange(Enumerable.Repeat(t.Changes[0], 497));
+        Assert.False(t.Apply(new("time", Id, At: Now, Ids: [1]), Now, false));
+        Assert.True(t.Apply(new("stop", Id), Now, false));
+        Assert.Equal("blocked", t.Screen);
+    }
+
+    [Fact]
+    public void CustomLabelCannotActivatePreset()
+    {
+        var t = Open();
+        Assert.True(t.Apply(new("change", Id, Name: "Backup upload started", At: Now.AddHours(-1), Reversible: true), Now, false));
+        Assert.Empty(t.Evaluate(Now).Next);
     }
 
     [Fact]

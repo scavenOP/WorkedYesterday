@@ -61,6 +61,55 @@ public class PlannerTests
     }
 
     [Fact]
+    public void EarlyFailureCannotAuthorizeAnotherReversal()
+    {
+        Change[] changes = [Upload with { Delay = 30, Undone = Zero.AddMinutes(1) }, Other with { Allowed = true }];
+        var early = Replay(changes, At(2, false));
+        Assert.Empty(early.Next);
+        Assert.Null(early.Winner);
+        var settled = Replay(changes, At(2, false), At(31, false));
+        Assert.Equal([2], settled.Next);
+        Assert.True(settled.Ranking.Single(r => r.Id == 2).Probability > early.Ranking.Single(r => r.Id == 2).Probability);
+    }
+
+    [Fact]
+    public void SeparateUndoTimesDoNotProveWhichActionHelped()
+    {
+        Change[] changes = [Upload with { Undone = Zero.AddMinutes(1), Weight = 100 },
+            Other with { Allowed = true, Undone = Zero.AddMinutes(2) }];
+        var plan = Replay(changes, At(3), At(8));
+        Assert.Equal(1, plan.Ranking.Sum(x => x.Probability), 10);
+        Assert.Contains(plan.Ranking, x => x.Id == 0);
+        Assert.True(plan.Ranking[0].Probability > .85);
+        Assert.Null(plan.Winner);
+        Assert.Empty(plan.Next);
+        Assert.Empty(Planner.Analyze(changes, Opening, Zero, false).Next);
+    }
+
+    [Fact]
+    public void NoisyCaseCanRequestExtraConfirmationWhenItWouldResolveUncertainty()
+    {
+        Change[] history = [Upload with { Undone = Zero.AddMinutes(1), Weight = .5 }, Other];
+        Plan After(params Check[] extra) => Planner.Analyze(history, [.. Opening, .. extra], Zero.AddHours(1), true, true);
+        var uncertain = After(At(2), At(7));
+        Assert.True(uncertain.Recheck);
+        Assert.Null(uncertain.Winner);
+        Assert.Equal(1, After(At(2), At(7), At(12)).Winner);
+    }
+
+    [Fact]
+    public void CumulativeReversalsCannotDistinguishLastCauseFromCombination()
+    {
+        Change[] changes = [Upload with { Undone = Zero.AddMinutes(1) },
+            Other with { Allowed = true, Undone = Zero.AddMinutes(8), Weight = 12 }];
+        var p = Replay(changes, At(2, false), At(9), At(14));
+        Assert.True(p.Ranking[0].Probability > .85);
+        Assert.Null(p.Winner);
+        Assert.Contains("combination", p.Status);
+        Assert.Empty(p.Next);
+    }
+
+    [Fact]
     public void GroupRecoveryDoesNotProveOneCause()
     {
         var undo = Zero.AddMinutes(1);
@@ -116,6 +165,18 @@ public class PlannerTests
             Assert.All(a.Next, id => Assert.True(input.Single(c => c.Id == id).Allowed, $"seed={seed} sample={sample}"));
             Assert.Equal(a.Next, b.Next);
             Assert.Equal(a.Ranking, b.Ranking);
+            if (a.Next.Length > 0)
+            {
+                var applied = input.Select(c => a.Next.Contains(c.Id) ? c with { Undone = Zero.AddMinutes(1) } : c).ToArray();
+                Check[] post = [At(31, random.Next(2) == 0), At(36, random.Next(2) == 0)];
+                var ordered = Replay(applied, post);
+                var reversed = Replay(applied.Reverse().ToArray(), post.Reverse().ToArray());
+                Assert.Equal(ordered, reversed with { Ranking = ordered.Ranking, Next = ordered.Next });
+                Assert.Equal(ordered.Ranking, reversed.Ranking);
+                Assert.Equal(ordered.Next, reversed.Next);
+                Assert.Equal(1, ordered.Ranking.Sum(x => x.Probability), 10);
+                Assert.Empty(ordered.Next.Intersect(a.Next));
+            }
             Assert.Empty(Planner.Analyze(input, Opening, Zero, false).Next);
         }
     }
