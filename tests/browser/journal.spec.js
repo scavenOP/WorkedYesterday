@@ -63,3 +63,17 @@ test('offline shell excludes private data and reconnects',async ({page,context})
   await context.setOffline(false);
   await expect(page.getByText('Home Wi-Fi',{exact:false})).toBeVisible();
 });
+test('deletion in another tab clears the open report',async ({page,context})=>{
+  await button(page,'Try the demo →').click();
+  await button(page,'View report').click();
+  await expect(page.getByLabel('Report preview')).toBeVisible();
+  const other=await context.newPage();
+  await other.goto('/');
+  other.once('dialog',dialog=>dialog.accept());
+  await button(other,'Erase all').click();
+  await expect(button(page,'Reload cases')).toBeVisible();
+  await expect(page.getByLabel('Report preview')).toHaveCount(0);
+  await expect(page.getByText(/Home Wi-Fi/)).toHaveCount(0);
+  await button(page,'Reload cases').click();
+  await expect(button(page,'Try the demo →')).toBeEnabled();
+});

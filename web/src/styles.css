@@ -103,8 +103,11 @@ button:disabled {
   cursor: wait;
 }
 :focus-visible {
-  outline: 3px solid #bf6323;
+  outline: 3px solid #93410c;
   outline-offset: 3px;
+}
+.dark :focus-visible {
+  outline-color: var(--lime);
 }
 .plain,
 .case {
@@ -198,8 +201,9 @@ textarea {
   font-weight: 600;
 }
 input[type='checkbox'] {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
   margin: 0;
   accent-color: #45856b;
 }
