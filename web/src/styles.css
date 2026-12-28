@@ -1,0 +1,290 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #123f38;
+  --lime: #dcf5a9;
+  --line: #d7ded3;
+  color: var(--ink);
+  background: #f8f7ef;
+  font:
+    16px/1.5 'Segoe UI',
+    sans-serif;
+}
+body {
+  margin: 0;
+}
+header,
+main {
+  width: min(1100px, 92%);
+  margin: auto;
+}
+header,
+.row,
+.actions,
+.brand,
+.case {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+main {
+  padding: 24px 0 72px;
+}
+fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 16px;
+}
+h1,
+h2 {
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+h1 {
+  font-size: clamp(2.2rem, 5.3vw, 4.3rem);
+  margin-top: 12px;
+}
+h2 {
+  font-size: 1.65rem;
+}
+em {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  color: #377762;
+}
+p {
+  max-width: 50ch;
+  color: #52645b;
+}
+small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  border-radius: 12px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+button {
+  font-weight: 650;
+  background: var(--ink);
+  color: white;
+  cursor: pointer;
+  border-color: transparent;
+  margin: 3px 0;
+}
+button:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 3px 10px #153b351a;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #bf6323;
+  outline-offset: 3px;
+}
+.plain,
+.case {
+  background: #fffef9;
+  color: var(--ink);
+  border-color: #b9c7bb;
+}
+.brand,
+.link {
+  background: none;
+  color: inherit;
+  padding: 8px 4px;
+}
+.brand {
+  font-size: 1.2rem;
+  letter-spacing: -0.04em;
+  padding: 0;
+}
+.link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 0.92rem;
+}
+.danger {
+  background: #a43b24;
+}
+.case {
+  width: 100%;
+  text-align: left;
+  padding: 20px;
+}
+.hero,
+.grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+}
+.hero {
+  align-items: center;
+  padding: 48px 0 64px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid var(--line);
+}
+.hero p {
+  font-size: 1.17rem;
+  margin: 25px 0;
+}
+.hero svg {
+  width: 100%;
+  max-width: 400px;
+  justify-self: center;
+}
+article {
+  background: #fffef9;
+  border: 1px solid var(--line);
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 22px;
+  margin: 16px 0;
+}
+.dark {
+  background: var(--ink);
+  color: #fffef9;
+}
+.dark p {
+  color: #e2eee4;
+}
+.dark small {
+  color: var(--lime);
+}
+.dark h2 {
+  margin-top: 18px;
+}
+.dark button:not(.link) {
+  background: var(--lime);
+  color: var(--ink);
+}
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  background: white;
+  color: inherit;
+  margin: 6px 0 14px;
+}
+.pick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 16px 0;
+  font-weight: 600;
+}
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #45856b;
+}
+.actions {
+  justify-content: start;
+  margin-bottom: 24px;
+}
+.event {
+  padding: 12px 0 12px 18px;
+  border-left: 2px solid #a5baab;
+  position: relative;
+}
+.event:before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 20px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #388265;
+}
+time {
+  display: block;
+  font-size: 0.87rem;
+  color: #52645b;
+}
+.bar {
+  height: 9px;
+  background: #e6e9de;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 7px 0 18px;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: #39806b;
+}
+.row {
+  margin-top: 16px;
+}
+.row h2 {
+  margin: 0;
+}
+section,
+article,
+button,
+.row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[role='status']:not(:empty) {
+  background: #ffe5cb;
+  padding: 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+@media (max-width: 720px) {
+  .grid,
+  .hero {
+    display: block;
+  }
+  .hero {
+    padding: 18px 0;
+  }
+  .hero svg {
+    display: block;
+    width: 60%;
+    margin: 16px auto 0;
+  }
+  header small {
+    display: none;
+  }
+  .brand {
+    font-size: 1rem;
+  }
+  .hero button {
+    font-size: 0.92rem;
+    padding: 12px;
+  }
+  .grid article {
+    margin: 12px 0;
+  }
+  header {
+    padding: 14px 0;
+  }
+}

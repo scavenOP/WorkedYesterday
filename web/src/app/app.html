@@ -1,0 +1,284 @@
+<header>
+  <button class="brand" (click)="run('home')">
+    <img src="mark.svg" alt="" width="36" />WorkedYesterday
+  </button>
+  @if (current()) {
+    <button class="link" (click)="run('home')">← All cases</button>
+  } @else {
+    <small>Private to this browser</small>
+  }
+</header>
+<main>
+  <div role="status">{{ offline() ? 'Offline · Reconnect to load or save cases.' : note() }}</div>
+  <fieldset [disabled]="busy() || offline()">
+    @if (current(); as t) {
+      <div class="row">
+        <div>
+          <small>{{ t.demo ? 'Simulated demo' : t.kind }}</small>
+          <h1>{{ t.name }}</h1>
+        </div>
+        <button class="plain" (click)="showReport(t)">View report</button>
+      </div>
+      @if (panel() === 'report') {
+        <article>
+          <h2>Share with a technician</h2>
+          <p>Remove anything private before copying.</p>
+          <textarea
+            aria-label="Report preview"
+            rows="10"
+            [ngModel]="report()"
+            (ngModelChange)="report.set($event)"
+          ></textarea>
+          <button (click)="copy()">Copy report</button>
+          <button class="plain" (click)="panel.set('')">Close preview</button>
+        </article>
+      }
+      @if (t.screen === 'pending') {
+        <article>
+          <h2>Is it safe to continue?</h2>
+          <p>
+            Stop if there’s a gas smell, sparking, burning, a tripping breaker, a brake or steering
+            fault, medical symptoms or any uncertainty about safety.
+          </p>
+          <button class="danger" (click)="run('stop')">Yes, there’s a risk or I’m unsure</button>
+          <button class="plain" (click)="run('safe')">No risks apply</button>
+        </article>
+      } @else if (t.screen === 'blocked') {
+        <article role="alert">
+          <h2>{{ t.plan.status }}</h2>
+        </article>
+      } @else {
+        <div class="grid">
+          <section>
+            <article class="dark" aria-live="polite">
+              <small>{{
+                t.plan.winner ? 'Verdict' : t.closed ? 'Case closed' : 'Next step'
+              }}</small>
+              <h2>{{ t.plan.status }}</h2>
+              @if (t.plan.next.length) {
+                <p>Keep everything else the same. Select only the changes you actually reverse.</p>
+                @for (c of t.changes; track c.id) {
+                  @if (t.plan.next.includes(c.id)) {
+                    <label class="pick"
+                      ><input
+                        type="checkbox"
+                        [checked]="selected.includes(c.id)"
+                        (change)="toggle(c.id)"
+                      />{{ action(c) }} · {{ c.minutes }} min</label
+                    >
+                  }
+                }
+                <p>
+                  Recovery makes the selected changes more likely. Another failure points elsewhere.
+                </p>
+                <button [disabled]="!selected.length" (click)="run('undo', { ids: selected })">
+                  {{ t.demo ? 'Simulate pause' : 'Record reversal' }}
+                </button>
+                <button class="link" (click)="run('decline', { ids: t.plan.next })">Skip</button>
+              } @else if (!t.closed && !t.plan.winner) {
+                @if (t.demo && t.changes[1].undone) {
+                  <p>Can the laptop load the same page? Advance the demo clock by five minutes.</p>
+                  <button (click)="run('check')">Simulate website check</button>
+                } @else if (t.plan.waitUntil) {
+                  <p>Check again after {{ t.plan.waitUntil | date: 'shortTime' }}.</p>
+                  <button (click)="run('read')">Refresh</button>
+                } @else if (!t.demo) {
+                  <p>
+                    Use the same check each time. Record changes between the last success and the
+                    first failure.
+                  </p>
+                }
+              } @else {
+                <button (click)="showReport(t)">Review the evidence</button>
+              }
+            </article>
+            @if (t.confirmed) {
+              <p>Independently confirmed · {{ t.confirmed }}</p>
+            }
+            @if (t.plan.winner && !t.demo && !t.closed) {
+              <button class="plain" (click)="run('confirm')">
+                I independently verified this cause · Close
+              </button>
+            }
+            @if (!t.demo && !t.closed) {
+              <article>
+                <h2>Log an event</h2>
+                <label
+                  >When (defaults to now)<input type="datetime-local" [(ngModel)]="at"
+                /></label>
+                <div class="actions">
+                  <button (click)="run('check', { at: date(), works: true })">✓ Works</button
+                  ><button class="danger" (click)="run('check', { at: date(), works: false })">
+                    × Broken
+                  </button>
+                </div>
+                <h3>What changed?</h3>
+                @for (p of presets; track p) {
+                  <button
+                    class="plain"
+                    (click)="preset = p; reversible = true; panel.set('change')"
+                  >
+                    {{ p }}
+                  </button>
+                }
+                <button
+                  class="plain"
+                  (click)="preset = ''; reversible = false; panel.set('change')"
+                >
+                  + Other
+                </button>
+                @if (panel() === 'change') {
+                  @if (preset) {
+                    <label class="pick"
+                      ><input type="checkbox" [(ngModel)]="reversible" />Safe to reverse ·
+                      {{ preset }}</label
+                    >
+                  } @else {
+                    <label
+                      >Change (history only)<input [(ngModel)]="custom" maxlength="80"
+                    /></label>
+                  }
+                  <label
+                    >Minutes to undo<input type="number" min="1" max="120" [(ngModel)]="minutes"
+                  /></label>
+                  <label class="pick"
+                    ><input type="checkbox" [(ngModel)]="slow" />Effects may take 30 minutes</label
+                  >
+                  <button
+                    [disabled]="!(preset || custom.trim())"
+                    (click)="
+                      run('change', {
+                        name: preset || custom,
+                        at: changeTime(),
+                        minutes,
+                        reversible,
+                        kind: slow ? 'slow' : '',
+                      })
+                    "
+                  >
+                    Save change
+                  </button>
+                  <button
+                    class="link"
+                    (click)="run('change', { name: preset || custom, minutes, reversible })"
+                  >
+                    Time unknown
+                  </button>
+                }
+              </article>
+            }
+          </section>
+          <section>
+            @if (t.plan.ranking.length) {
+              <article>
+                <small>Possible causes</small>
+                @for (r of t.plan.ranking; track $index) {
+                  <div class="row">
+                    <b>{{ r.name }}</b
+                    ><strong>{{ r.probability | percent: '1.1-1' }}</strong>
+                  </div>
+                  <div class="bar"><span [style.width.%]="100 * r.probability"></span></div>
+                }
+                <p>Estimates based on the checks so far. A likely cause can still be wrong.</p>
+              </article>
+            }
+            <article>
+              <h2>Timeline</h2>
+              @for (e of timeline(t); track $index) {
+                <div class="event">
+                  <b>{{ e.label }}</b
+                  ><time>{{ e.at ? (e.at | date: 'MMM d, HH:mm:ss') : 'Time unknown' }}</time>
+                  @if (e.id && !t.demo && !t.closed) {
+                    <button class="link" (click)="panel.set('time' + e.id)">Edit time</button>
+                    @if (panel() === 'time' + e.id) {
+                      <input
+                        aria-label="Corrected time"
+                        type="datetime-local"
+                        [(ngModel)]="at"
+                      /><button [disabled]="!at" (click)="run('time', { ids: [e.id], at: date() })">
+                        Save time
+                      </button>
+                    }
+                  }
+                </div>
+              } @empty {
+                <p>No events yet.</p>
+              }
+            </article>
+          </section>
+        </div>
+        @if (!t.closed) {
+          <button class="plain" (click)="run('close')">Close case</button>
+          <button class="link" (click)="run('stop')">Safety concern · Stop</button>
+        }
+      }
+      <button class="link" (click)="remove()">{{ t.demo ? 'Remove demo' : 'Delete case' }}</button>
+    } @else {
+      <section class="hero">
+        <div>
+          <small>Household troubleshooting</small>
+          <h1>It worked yesterday.<br /><em>What changed?</em></h1>
+          <p>Trace the changes, try a safe check and keep a record of what helped.</p>
+          <button (click)="panel.set('new')">+ New case</button>
+          <button class="plain" (click)="run('demo')">Try the demo →</button>
+        </div>
+        <svg viewBox="0 0 340 265" aria-hidden="true">
+          <circle cx="172" cy="132" r="123" fill="#e0edcc" />
+          <g stroke="#123f38" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M57 152V76M258 154V76" fill="none" />
+            <rect x="36" y="144" width="247" height="60" rx="16" fill="#123f38" />
+            <rect x="36" y="134" width="247" height="58" rx="16" fill="#fffdf6" />
+            <path d="M65 163h33m16 0h9m13 0h9" />
+            <path
+              d="M104 66Q156 19 211 66M122 85Q157 55 194 85M141 103Q157 90 174 103"
+              stroke-width="10"
+              fill="none"
+            />
+            <path d="M262 186l46 47" stroke-width="21" />
+            <circle cx="238" cy="161" r="45" fill="#ffab77" />
+            <circle cx="238" cy="161" r="34" fill="#fffdf6" />
+            <path d="M238 143v20" stroke-width="8" />
+            <circle cx="238" cy="177" r="3" />
+          </g>
+        </svg>
+      </section>
+      @if (panel() === 'new') {
+        <article>
+          <h2>Start a case</h2>
+          <label
+            >What stopped working?<input
+              placeholder="e.g. Upstairs Wi-Fi"
+              maxlength="80"
+              [(ngModel)]="name"
+          /></label>
+          <label
+            >Type<select [(ngModel)]="kind">
+              <option>Wi-Fi</option>
+              <option>Printer</option>
+              <option>Other</option>
+            </select></label
+          >
+          <label class="pick"
+            ><input type="checkbox" [(ngModel)]="intermittent" />The fault comes and goes</label
+          >
+          <button [disabled]="!name.trim()" (click)="run('create', { name, kind, intermittent })">
+            Continue
+          </button>
+        </article>
+      }
+      <div class="row">
+        <h2>Your cases</h2>
+        @if (rows().length) {
+          <button class="link" (click)="remove(true)">Erase all</button>
+        }
+      </div>
+      @for (r of rows(); track r.id) {
+        <button class="case" (click)="run('read', { id: r.id })">
+          {{ r.name }} {{ r.demo ? '· Demo' : '' }} <span>Open →</span>
+        </button>
+      } @empty {
+        <p>Cases you start here will appear in this browser for up to 30 days.</p>
+      }
+    }
+  </fieldset>
+</main>
