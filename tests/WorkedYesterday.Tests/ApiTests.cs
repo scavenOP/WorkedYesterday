@@ -76,6 +76,19 @@ public class ApiTests(SqlHost host) : IClassFixture<SqlHost>
         return text.Length == 0 ? default : JsonSerializer.Deserialize<JsonElement>(text);
     }
 
+    [Theory]
+    [InlineData("live")]
+    [InlineData("ready")]
+    public async Task HealthChecksDoNotRequireJournalHeaders(string status)
+    {
+        using var client = await host.Session();
+        client.DefaultRequestHeaders.Clear();
+        using var response = await client.GetAsync("/health/" + status);
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(status, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        Assert.True(response.Headers.CacheControl?.NoStore);
+    }
+
     [Fact]
     public async Task BrowserRequestsRequireSameOriginAndSessionAntiforgeryToken()
     {
