@@ -1,5 +1,7 @@
 # WorkedYesterday evidence pack
 
+[Stage 7 deployment evidence](STAGE_7.md) · [Release workflow](../../.github/workflows/ship.yml)
+
 ## Stage 6 · Document
 
 The owner authorized merging [PR #1](https://github.com/scavenOP/WorkedYesterday/pull/1). GitHub preserved the history in merge commit 297beb4. Low effort was recommended for documentation. The actual selector settings were not confirmed.

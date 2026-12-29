@@ -6,6 +6,8 @@ Your Wi-Fi drops after someone moves the router and a laptop starts backing up p
 
 ## Try the Wi-Fi demo
 
+[Open WorkedYesterday on Azure](https://workedyesterday-scavenop.azurewebsites.net) · [Service readiness](https://workedyesterday-scavenop.azurewebsites.net/health/ready)
+
 After starting the app, select **Try the demo → Simulate pause → Simulate website check**. Repeat the website check once, then select **View report**. The virtual clock advances five minutes per check. Two successes point to the backup upload. The editable report includes the timeline and the remaining uncertainty.
 
 ![The simulated Wi-Fi case moves from two possible changes through a paused backup and two successful checks to a technician report.](docs/demo.gif)
@@ -44,4 +46,4 @@ Cases live on the server and are accessible to anyone using the same browser pro
 - [Run xUnit, SQL Server, Playwright and benchmark checks](docs/evidence/STAGE_4.md) · [Trace verifier](tests/Benchmark/verify.mjs)
 - [Codex evidence pack](docs/evidence/EVIDENCE_PACK.md) · [Stage 5 pull request](https://github.com/scavenOP/WorkedYesterday/pull/1)
 
-The local release is runnable. Public deployment and rollback verification are pending.
+The public demo uses free Azure resources. Cold starts and quota pauses can interrupt access. See the [operations and rollback guide](docs/operations.md) for deployment checks and recovery.
