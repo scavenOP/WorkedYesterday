@@ -1,5 +1,17 @@
 # WorkedYesterday evidence pack
 
+## Stage 6 · Document
+
+The owner authorized merging [PR #1](https://github.com/scavenOP/WorkedYesterday/pull/1). GitHub preserved the history in merge commit 297beb4. Low effort was recommended for documentation. The actual selector settings were not confirmed.
+
+| Date | Stage | Capability | Model | Effort | Reason | Task | Commit | Verification | Result | Effort change |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-28 | 6 Document | Playwright and GIF encoding | Unconfirmed | Unconfirmed | Demonstrate the running app | Write the [README](../../README.md) and capture the [demo](../demo.gif) | 940f89c | Captured a fresh simulated case through report preview. Pillow was unavailable. Used gifenc and corrected an ambiguous cleanup locator. | Six frames decoded successfully | Unconfirmed |
+| 2026-12-28 | 6 Document | Source inspection and PowerShell | Unconfirmed | Unconfirmed | Show the implemented workflow | Describe [architecture](../architecture.md), limits and [HTTP API](../api.md) | 49e7bdd | Ran the documented example in a new cookie jar and deleted the demo | Winner 2, backup upload | Unconfirmed |
+| 2026-12-29 | 6 Document | Local validation and Git | Unconfirmed | Unconfirmed | Verify documentation before committing | Check links and animation | 940f89c, 49e7bdd | Initial link scan misread PowerShell. Approval quota delayed commits. Excluded fenced code, decoded frames again and retried Git with index permission. | 19 local links resolved and six distinct 1080 × 830 frames verified | Unconfirmed |
+
+## Earlier stages
+
 [Stage 5 review findings, fixes and verification](STAGE_5.md) · [Benchmark replay](REVIEW_BENCHMARK.md) · [New seed](REVIEW_HOLDOUT.md)
 
 [Stage 4 tests and reproduction steps](STAGE_4.md) · [Benchmark results](BENCHMARK.md)
