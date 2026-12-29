@@ -2,7 +2,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Engine\Engine.csproj" />
+    <Content Include="../../web/dist/web/browser/**/*" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="RequireBrowserBundle" BeforeTargets="Publish">
+    <Error Condition="!Exists('../../web/dist/web/browser/index.html')" Text="Run npm ci and npm run build from web before publishing." />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />

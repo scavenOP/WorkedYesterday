@@ -11,7 +11,7 @@ var local = builder.Environment.IsDevelopment();
 var connection = builder.Configuration.GetConnectionString("Journal") ??
     (local ? @"Server=(localdb)\MSSQLLocalDB;Database=WorkedYesterday_Stage3;Integrated Security=True;TrustServerCertificate=True" :
     throw new InvalidOperationException("Configure ConnectionStrings__Journal."));
-builder.Services.AddDbContext<Journal>(o => o.UseSqlServer(connection));
+builder.Services.AddDbContext<Journal>(o => o.UseSqlServer(connection, sql => sql.EnableRetryOnFailure()));
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-WY-CSRF";
@@ -38,7 +38,8 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
     await next();
 });
-var root = Path.GetFullPath("../../web/dist/web/browser", app.Environment.ContentRootPath);
+var root = local ? Path.GetFullPath("../../web/dist/web/browser", app.Environment.ContentRootPath)
+                 : Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 if (Directory.Exists(root))
 {
     var files = new PhysicalFileProvider(root);
@@ -46,10 +47,28 @@ if (Directory.Exists(root))
     app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
 }
 app.UseRateLimiter();
+app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
+app.MapGet("/health/ready", async (Journal db, CancellationToken cancel) =>
+{
+    try
+    {
+        await db.Cases.AsNoTracking().AnyAsync(cancel);
+        return Results.Ok(new { status = "ready" });
+    }
+    catch (Exception) when (!cancel.IsCancellationRequested)
+    {
+        return Results.StatusCode(503);
+    }
+});
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers.CacheControl = "no-store";
     var request = ctx.Request;
+    if (HttpMethods.IsGet(request.Method) && request.Path.StartsWithSegments("/health"))
+    {
+        await next();
+        return;
+    }
     var origin = request.Headers.Origin;
     if (request.Headers["X-Journal"] != "1" || request.Headers["Sec-Fetch-Site"] == "cross-site" ||
         (origin.Count > 0 && !string.Equals(origin.ToString(), $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase)))
