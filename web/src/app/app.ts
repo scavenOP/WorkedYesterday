@@ -44,6 +44,9 @@ export class App {
   private csrf = '';
   private sessionChannel = new BroadcastChannel('wy-session');
   private revision = 0;
+  private reminderTimer?: number;
+  private receivedAt = 0;
+  reminder = signal<'off' | 'armed' | 'due'>('off');
   needsReload = signal(false);
   current = signal<Incident | null>(null);
   rows = signal<Row[]>([]);
@@ -72,6 +75,7 @@ export class App {
     void this.run('home');
   }
   private clearPrivateState() {
+    this.cancelReminder();
     this.revision++;
     this.current.set(null);
     this.rows.set([]);
@@ -84,7 +88,28 @@ export class App {
     this.needsReload.set(true);
   }
   @HostListener('window:offline') disconnected() {
+    this.cancelReminder();
     this.offline.set(true);
+  }
+  cancelReminder() {
+    window.clearTimeout(this.reminderTimer);
+    this.reminder.set('off');
+  }
+  remind() {
+    const t = this.current();
+    if (!t?.plan.waitUntil || t.demo || t.closed || t.screen !== 'safe' || this.offline() || this.busy()) return;
+    // Anchor the interval to server time even when the device clock is wrong.
+    const interval = Date.parse(t.plan.waitUntil) - Date.parse(t.clock);
+    if (!Number.isFinite(interval)) return;
+    this.cancelReminder();
+    this.reminder.set('armed');
+    this.reminderTimer = window.setTimeout(() => {
+      if (this.current() === t && !this.offline()) this.reminder.set('due');
+    }, Math.max(0, interval - (performance.now() - this.receivedAt)));
+  }
+  ngOnDestroy() {
+    this.cancelReminder();
+    this.sessionChannel.close();
   }
   @HostListener('window:online') connected() {
     this.offline.set(false);
@@ -167,6 +192,7 @@ export class App {
   }
   async run(op: string, extra: object = {}) {
     if (this.busy() || this.offline()) return;
+    this.cancelReminder();
     this.busy.set(true);
     this.note.set('');
     const t = this.current();
@@ -220,6 +246,7 @@ export class App {
       } else {
         const data: Incident = await res.json();
         if (revision !== this.revision) return;
+        this.receivedAt = performance.now();
         if (data.screen === 'blocked' && op !== 'read') this.sessionChannel.postMessage(data.id);
         this.current.set(data);
         this.selected = [...data.plan.next];
