@@ -98,8 +98,19 @@ test('offline shell excludes private data and reconnects',async ({page,context})
   await expect(page.getByText(/Offline ·/)).toBeVisible();
   await expect(page.getByText('Home Wi-Fi',{exact:false})).toHaveCount(0);
   await expect(button(page,'+ New case')).toBeDisabled();
+  const refreshed = page.waitForResponse(r => r.url().endsWith('/api/session') && r.ok());
   await context.setOffline(false);
+  expect((await refreshed).fromServiceWorker()).toBe(false);
   await expect(page.getByText('Home Wi-Fi',{exact:false})).toBeVisible();
+});
+test('reconnection retries a transient session error once', async ({page})=>{
+  let calls = 0;
+  await page.route('**/api/session', route => ++calls === 1
+    ? route.fulfill({status:504}) : route.continue());
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => calls).toBe(2);
+  await expect(button(page,'Try the demo →')).toBeEnabled();
+  await page.unroute('**/api/session');
 });
 test('deletion in another tab clears the open report',async ({page,context})=>{
   await button(page,'Try the demo →').click();

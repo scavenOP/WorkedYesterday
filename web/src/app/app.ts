@@ -113,7 +113,7 @@ export class App {
   }
   @HostListener('window:online') connected() {
     this.offline.set(false);
-    void this.run(this.current() ? 'read' : 'home');
+    void this.run(this.current() ? 'read' : 'home', {}, true);
   }
   get presets() {
     switch (this.current()?.kind) {
@@ -190,7 +190,7 @@ export class App {
       ? this.selected.filter((x) => x !== id)
       : [...this.selected, id];
   }
-  async run(op: string, extra: object = {}) {
+  async run(op: string, extra: object = {}, reconnect = false) {
     if (this.busy() || this.offline()) return;
     this.cancelReminder();
     this.busy.set(true);
@@ -199,10 +199,10 @@ export class App {
     const revision = this.revision;
     try {
       const home = op === 'home';
-      const res = await fetch(home ? '/api/session' : '/api/case', {
+      const request = () => fetch(home ? '/api/session' : '/api/case', {
         method: 'POST',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'X-Journal': '1', 'X-WY-CSRF': this.csrf },
+        headers: { 'Content-Type': 'application/json', 'X-Journal': '1', 'X-WY-CSRF': this.csrf, 'ngsw-bypass': '1' },
         body: home
           ? undefined
           : JSON.stringify({
@@ -212,6 +212,19 @@ export class App {
               ...extra,
             }),
       });
+      let res: Response;
+      if (reconnect && (home || op === 'read')) {
+        // The online event can arrive before the network is ready. Never replay a case edit.
+        const first = await request().catch((error) => {
+          if (error instanceof TypeError) return null;
+          throw error;
+        });
+        if (!first || first.status === 504) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          if (revision !== this.revision || this.offline()) return;
+          res = await request();
+        } else res = first;
+      } else res = await request();
       if (revision !== this.revision) return;
       if (res.status === 504 && !navigator.onLine) {
         this.disconnected();
