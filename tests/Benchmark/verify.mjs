@@ -1,5 +1,6 @@
 // Cross-check simulator outputs without using the C# planner.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -76,3 +77,26 @@ for(const p of ['Planner','Newest','Random']){
     minutes:a.reduce((s,r)=>s+r.Minutes,0),groups:a.filter(r=>r.Undone>r.Experiments).length});
 }
 console.log('Verified all 3,600 traces.');
+
+// Only the reviewed seed is gated. Other seeds remain usable for exploratory runs.
+if (process.argv.includes('--gate')) {
+  const input = readFileSync(join(dir, 'inputs.jsonl'), 'utf8').trim().replaceAll('\r', '');
+  assert.equal(createHash('sha256').update(input).digest('hex'),
+    'c200a1681a9ab682c20c85967e93cf3381917f259cf237c0d1cce001c322c40d',
+    'Benchmark inputs changed. Review the seed, generator and baseline together.');
+  const planner = runs.filter(r => r.Policy === 'Planner');
+  const actual = {
+    top: planner.filter(r => r.TopCorrect).length,
+    correct: planner.filter(r => r.Correct).length,
+    falseVerdicts: planner.filter(r => r.Winner !== null && !r.Correct).length,
+    checks: planner.reduce((sum, r) => sum + r.Checks, 0),
+    minutes: planner.reduce((sum, r) => sum + r.Minutes, 0),
+  };
+  const floors = {top: 392, correct: 46};
+  const ceilings = {falseVerdicts: 11, checks: 6458, minutes: 74365};
+  for (const [key, limit] of Object.entries(floors))
+    assert.ok(actual[key] >= limit, `${key} ${actual[key]} below minimum ${limit}`);
+  for (const [key, limit] of Object.entries(ceilings))
+    assert.ok(actual[key] <= limit, `${key} ${actual[key]} above maximum ${limit}`);
+  console.log('Planner regression gate passed for seed 28122026.');
+}

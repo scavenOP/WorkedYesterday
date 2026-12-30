@@ -3,10 +3,33 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
+    inputs:
+      health_only:
+        description: Run dependency and test checks without deploying
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+      - run: dotnet restore WorkedYesterday.slnx -p:NuGetAuditMode=all -warnaserror:NU1900,NU1903,NU1904,NU1905
+      - run: npm --prefix web audit --audit-level=high
+        if: '!cancelled()'
+      - run: npm --prefix tests/browser audit --audit-level=high
+        if: '!cancelled()'
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -23,6 +46,10 @@ jobs:
       - run: dotnet test WorkedYesterday.slnx -c Release
         env:
           WY_SQL: container
+      - name: Replay the reviewed seed and check regression limits
+        run: |
+          dotnet run --project tests/Benchmark -c Release -- .artifacts/benchmark 28122026
+          node tests/Benchmark/verify.mjs .artifacts/benchmark --gate
       - name: Prepare browser checks
         working-directory: tests/browser
         run: |
@@ -49,8 +76,8 @@ jobs:
           path: release.zip
           retention-days: 14
   deploy:
-    needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [verify, dependencies]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.health_only))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency: workedyesterday-production
