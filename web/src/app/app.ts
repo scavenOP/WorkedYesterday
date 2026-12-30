@@ -44,6 +44,9 @@ export class App {
   private csrf = '';
   private sessionChannel = new BroadcastChannel('wy-session');
   private revision = 0;
+  private reminderTimer?: number;
+  private receivedAt = 0;
+  reminder = signal<'off' | 'armed' | 'due'>('off');
   needsReload = signal(false);
   current = signal<Incident | null>(null);
   rows = signal<Row[]>([]);
@@ -72,6 +75,7 @@ export class App {
     void this.run('home');
   }
   private clearPrivateState() {
+    this.cancelReminder();
     this.revision++;
     this.current.set(null);
     this.rows.set([]);
@@ -84,11 +88,32 @@ export class App {
     this.needsReload.set(true);
   }
   @HostListener('window:offline') disconnected() {
+    this.cancelReminder();
     this.offline.set(true);
+  }
+  cancelReminder() {
+    window.clearTimeout(this.reminderTimer);
+    this.reminder.set('off');
+  }
+  remind() {
+    const t = this.current();
+    if (!t?.plan.waitUntil || t.demo || t.closed || t.screen !== 'safe' || this.offline() || this.busy()) return;
+    // Anchor the interval to server time even when the device clock is wrong.
+    const interval = Date.parse(t.plan.waitUntil) - Date.parse(t.clock);
+    if (!Number.isFinite(interval)) return;
+    this.cancelReminder();
+    this.reminder.set('armed');
+    this.reminderTimer = window.setTimeout(() => {
+      if (this.current() === t && !this.offline()) this.reminder.set('due');
+    }, Math.max(0, interval - (performance.now() - this.receivedAt)));
+  }
+  ngOnDestroy() {
+    this.cancelReminder();
+    this.sessionChannel.close();
   }
   @HostListener('window:online') connected() {
     this.offline.set(false);
-    void this.run(this.current() ? 'read' : 'home');
+    void this.run(this.current() ? 'read' : 'home', {}, true);
   }
   get presets() {
     switch (this.current()?.kind) {
@@ -165,18 +190,19 @@ export class App {
       ? this.selected.filter((x) => x !== id)
       : [...this.selected, id];
   }
-  async run(op: string, extra: object = {}) {
+  async run(op: string, extra: object = {}, reconnect = false) {
     if (this.busy() || this.offline()) return;
+    this.cancelReminder();
     this.busy.set(true);
     this.note.set('');
     const t = this.current();
     const revision = this.revision;
     try {
       const home = op === 'home';
-      const res = await fetch(home ? '/api/session' : '/api/case', {
+      const request = () => fetch(home ? '/api/session' : '/api/case', {
         method: 'POST',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'X-Journal': '1', 'X-WY-CSRF': this.csrf },
+        headers: { 'Content-Type': 'application/json', 'X-Journal': '1', 'X-WY-CSRF': this.csrf, 'ngsw-bypass': '1' },
         body: home
           ? undefined
           : JSON.stringify({
@@ -186,6 +212,19 @@ export class App {
               ...extra,
             }),
       });
+      let res: Response;
+      if (reconnect && (home || op === 'read')) {
+        // The online event can arrive before the network is ready. Never replay a case edit.
+        const first = await request().catch((error) => {
+          if (error instanceof TypeError) return null;
+          throw error;
+        });
+        if (!first || first.status === 504) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          if (revision !== this.revision || this.offline()) return;
+          res = await request();
+        } else res = first;
+      } else res = await request();
       if (revision !== this.revision) return;
       if (res.status === 504 && !navigator.onLine) {
         this.disconnected();
@@ -220,6 +259,7 @@ export class App {
       } else {
         const data: Incident = await res.json();
         if (revision !== this.revision) return;
+        this.receivedAt = performance.now();
         if (data.screen === 'blocked' && op !== 'read') this.sessionChannel.postMessage(data.id);
         this.current.set(data);
         this.selected = [...data.plan.next];

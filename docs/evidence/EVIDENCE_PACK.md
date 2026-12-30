@@ -1,5 +1,7 @@
 # WorkedYesterday evidence pack
 
+[Stage 8 automation evidence](STAGE_8.md)
+
 [Stage 7 deployment evidence](STAGE_7.md) · [Release workflow](../../.github/workflows/ship.yml)
 
 ## Stage 6 · Document

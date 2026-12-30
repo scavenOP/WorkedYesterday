@@ -83,8 +83,18 @@
                 @if (t.demo && t.changes[1].undone) {
                   <p>Can the laptop load the same page? Advance the demo clock by five minutes.</p>
                   <button (click)="run('check')">Simulate website check</button>
-                } @else if (t.plan.waitUntil) {
-                  <p>Check again after {{ t.plan.waitUntil | date: 'shortTime' }}.</p>
+                } @else if (!t.demo && t.screen === 'safe' && t.plan.waitUntil) {
+                  @if (reminder() === 'due') {
+                    <p role="status">Your check-in is due. Refresh to review the latest case status.</p>
+                  } @else {
+                    <p>Check again after {{ t.plan.waitUntil | date: 'shortTime' }}.</p>
+                    @if (reminder() === 'armed') {
+                      <p>Reminder set for this open case in this tab.</p>
+                      <button class="link" (click)="cancelReminder()">Cancel reminder</button>
+                    } @else {
+                      <button class="plain" (click)="remind()">Remind me in this tab</button>
+                    }
+                  }
                   <button (click)="run('read')">Refresh</button>
                 } @else if (!t.demo) {
                   <p>

@@ -4,6 +4,10 @@
 
 Your Wi-Fi drops after someone moves the router and a laptop starts backing up photos. If you move the router back and pause the upload together, recovery tells you little about which change mattered. WorkedYesterday records the timeline, ranks possible causes and suggests a reversible check. You decide what to do. The app never controls a device.
 
+When a real case needs time before another check, choose **Remind me in this tab**. Keep that case open and online. The reminder appears in the app and asks you to refresh. Leaving the case, reloading or recording another event clears it.
+
+[Weekly dependency checks and benchmark limits](docs/operations.md#automated-checks)
+
 ## Try the Wi-Fi demo
 
 [Open WorkedYesterday on Azure](https://workedyesterday-scavenop.azurewebsites.net) · [Service readiness](https://workedyesterday-scavenop.azurewebsites.net/health/ready)
